@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-trajectory-geometry"
+version = "0.1.0"
+description = "Token-level hidden-state collection + judging pipeline for LLM trajectory research."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+
+dependencies = [
+  "transformers>=4.40.0",
+  "accelerate>=0.27.0",
+  "huggingface_hub>=0.23.0",
+  "safetensors>=0.4.0",
+  "tokenizers>=0.19.0",
+  "jsonlines>=4.0.0",
+  "tqdm>=4.66.0",
+  "numpy>=1.26",
+  "pandas>=2.0.0",
+  "pyarrow>=14.0.0",
+  "zarr<3",
+  "numcodecs>=0.12.0",
+  "datasets>=2.19.0",
+  "lmdb>=1.4.0",
+]
+
+[project.optional-dependencies]
+judge = ["openai>=1.0.0"]
+dev = ["ruff>=0.5.0", "pytest>=8.0.0"]
+
+[project.scripts]
+ltg-collect = "ltg.cli.collect:main"
+ltg-judge = "ltg.cli.judge:main"
+ltg-download = "ltg.cli.download:main"
+ltg-validate = "ltg.cli.validate:main"
+lmd-collect = "ltg.cli.collect:main"
+lmd-judge = "ltg.cli.judge:main"
+lmd-download = "ltg.cli.download:main"
+lmd-validate = "ltg.cli.validate:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ltg*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

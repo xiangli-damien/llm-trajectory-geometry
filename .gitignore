@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+
+# venv
+.venv/
+venv/
+env/
+
+# env
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+.ipynb_checkpoints/
+*.log
+
+# Large artifacts (symlink to /data recommended)
+storage/models/
+storage/datasets/
+storage/runs/
+
+# caches
+.cache/
+logs/
+*.sqlite
+*.lmdb
+
+allcode.txt
+storage
+
+.env.example
