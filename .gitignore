@@ -36,3 +36,21 @@ allcode.txt
 storage
 
 .env.example
+
+*.npz
+*.pkl
+*.npy
+
+# 缓存和结果目录
+scripts/cache_*/
+scripts/*_results_*/
+scripts/test_output/
+
+# 图片（如果不需要版本控制）
+scripts/*.png
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# 备份文件
+*.bak

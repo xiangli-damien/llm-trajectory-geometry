@@ -121,6 +121,7 @@ class JudgeClient:
         response_text: str,
         context: Optional[str],
     ) -> JudgeResult:
+        import time
         from openai import OpenAI
 
         if not self.api_key:
@@ -156,23 +157,75 @@ class JudgeClient:
             "additionalProperties": False,
         }
 
-        resp = client.chat.completions.create(
-            model=self.judge_model,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt}
-            ],
-            response_format={
-                "type": "json_schema",
-                "json_schema": {"name": "judge_output", "schema": schema}
-            },
-            temperature=0.0,
-            seed=42,
-        )
+        # 重试机制
+        max_retries = 3
+        last_error = None
+        resp = None
+        result_dict = None
 
-        result_dict = json.loads(resp.choices[0].message.content)
-        
-        usage = resp.usage
+        for attempt in range(max_retries):
+            try:
+                resp = client.chat.completions.create(
+                    model=self.judge_model,
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt}
+                    ],
+                    response_format={
+                        "type": "json_schema",
+                        "json_schema": {"name": "judge_output", "schema": schema}
+                    },
+                    temperature=0.0,
+                    seed=42,
+                    max_tokens=1024,
+                )
+
+                raw_content = resp.choices[0].message.content
+                if raw_content is None:
+                    raise ValueError("Empty response content from API")
+
+                result_dict = json.loads(raw_content)
+                break  # 成功，退出重试循环
+
+            except json.JSONDecodeError as e:
+                last_error = e
+                print(f"  [Retry {attempt + 1}/{max_retries}] JSON decode error: {e}")
+                if attempt < max_retries - 1:
+                    time.sleep(2 ** attempt)  # 指数退避: 1s, 2s, 4s
+                    continue
+
+            except ValueError as e:
+                last_error = e
+                print(f"  [Retry {attempt + 1}/{max_retries}] Value error: {e}")
+                if attempt < max_retries - 1:
+                    time.sleep(2 ** attempt)
+                    continue
+
+            except Exception as e:
+                last_error = e
+                print(f"  [Retry {attempt + 1}/{max_retries}] API error: {e}")
+                if attempt < max_retries - 1:
+                    time.sleep(2 ** attempt)
+                    continue
+
+        # 如果所有重试都失败，返回默认结果
+        if result_dict is None:
+            print(f"  [Warning] All retries failed, returning default result. Last error: {last_error}")
+            return JudgeResult(
+                final_answer="",
+                is_correct=False,
+                has_hallucination=False,
+                answer_quote=None,
+                hallucination_quotes=[],
+                judge_confidence=0.0,
+                judge_model=self.judge_model,
+                prompt_version=self.prompt_version,
+                prompt_tokens=0,
+                completion_tokens=0,
+                total_tokens=0,
+            )
+
+        usage = resp.usage if resp else None
         prompt_tokens = usage.prompt_tokens if usage else 0
         completion_tokens = usage.completion_tokens if usage else 0
         total_tokens = usage.total_tokens if usage else 0

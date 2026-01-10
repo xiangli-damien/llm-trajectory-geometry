@@ -86,6 +86,7 @@ class JudgeProcessor:
             self._process_group(group_df, model, dataset_name, language)
 
     def _process_group(self, df, model_name: str, dataset_name: str, language: str):
+        import zarr  # Fix: ensure zarr is in local scope
         model_path = Path(self.args.model_root) / model_name
         tokenizer = AutoTokenizer.from_pretrained(str(model_path), trust_remote_code=True)
 
@@ -101,7 +102,7 @@ class JudgeProcessor:
 
             if store_kind == "lmdb":
                 try:
-                    import zarr.storage
+                    import zarr; import zarr.storage
                     store = zarr.storage.LMDBStore(str(zarr_path / "arrays.lmdb"), readonly=True)
                 except Exception:
                     store = zarr.DirectoryStore(str(zarr_path))
